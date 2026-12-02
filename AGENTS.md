@@ -18,7 +18,7 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 
 ## Commands
 
-Everything runs in Docker through `bin/dev`. Never run `cargo`, `npm`, `node` or `laravel` on the Mac. Start the stack with `bin/dev up`.
+Everything runs in Docker through `bin/dev`. Never run `cargo`, `bun`, `npm`, `node` or `laravel` on the Mac. Start the stack with `bin/dev up`.
 
 | Task | Command |
 |------|---------|
@@ -27,13 +27,13 @@ Everything runs in Docker through `bin/dev`. Never run `cargo`, `npm`, `node` or
 | Run app commands | `bin/dev laravel <command>` (e.g. `bin/dev laravel route:list`) |
 | Lint Rust | `bin/dev tools cargo clippy --all-targets` |
 | Format Rust | `bin/dev tools cargo fmt` |
-| Typecheck frontend | `bin/dev npm run types:check` |
-| Fix frontend lint and format | `bin/dev npm run check:fix` |
+| Typecheck frontend | `bin/dev bun run types:check` |
+| Fix frontend lint and format | `bin/dev bun run check:fix` |
 | Add a crate | `bin/dev cargo add <crate>` |
-| Add an npm package | `bin/dev npm install <package>` |
+| Add a JS package | `bin/dev bun add <package>` |
 | Print the installed framework docs path | `bin/dev tools .agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh` |
 
-The docs live inside the container, so read them with `bin/dev tools cat <path>`. Where a skill names `cargo`, `npm` or `laravel`, use the `bin/dev` form.
+The docs live inside the container, so read them with `bin/dev tools cat <path>`. Where a skill names `cargo`, `bun`, `npm` or `laravel`, use the `bin/dev` form.
 
 - The app is at https://laravel-rust-skeleton.test. A worktree is at `https://laravel-rust-skeleton-<folder>.test`.
 - Rust changes rebuild and restart the app. Frontend changes hot reload.

@@ -4,7 +4,7 @@ A starting point for web applications built with [Laravel for Rust](https://lara
 
 ## Local development
 
-Everything runs in Docker. No Rust or Node runs on the Mac.
+Everything runs in Docker. No Rust, Bun or Node runs on the Mac.
 
 ### One time setup
 
@@ -15,7 +15,7 @@ Everything runs in Docker. No Rust or Node runs on the Mac.
 5. Copy `.env.example` to `.env`. It holds no real secrets.
 6. Run:
    ```bash
-   bin/dev npm ci
+   bin/dev bun install --frozen-lockfile
    bin/dev up
    bin/dev laravel migrate
    ```
@@ -31,7 +31,7 @@ Everything runs in Docker. No Rust or Node runs on the Mac.
 | `bin/dev laravel ...` | Runs a Laravel command |
 | `bin/dev test` | Runs the tests in a separate database |
 | `bin/dev check` | Runs every check that CI runs |
-| `bin/dev cargo ...`, `bin/dev npm ...` | Runs Cargo or npm |
+| `bin/dev cargo ...`, `bin/dev bun ...` | Runs Cargo or Bun |
 
 Run `bin/dev help` for the rest, including worktrees. Each git worktree gets its own stack.
 

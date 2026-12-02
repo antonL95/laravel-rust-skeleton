@@ -66,7 +66,7 @@ Usage: bin/dev <command> [arguments]
   check             Run every Rust and frontend check in the tools container
   tools ...         Run a command in the tools container (no secrets)
   cargo ...         Run Cargo in a one off tools container without app secrets
-  npm ...           Run npm in a one off vite container without secrets
+  bun ...           Run Bun in a one off vite container without secrets
 
   worktree:init               Prepare .env and .dev.local in a new git worktree
   worktree:list               List the worktrees with their stacks
@@ -199,7 +199,7 @@ init_worktree() {
 
     cat <<DONE
 Prepared stack $COMPOSE_PROJECT_NAME at https://$COMPOSE_PROJECT_NAME.test. Next:
-  bin/dev npm ci
+  bin/dev bun install --frozen-lockfile
   bin/dev up
   bin/dev laravel migrate
 DONE
@@ -415,8 +415,8 @@ case "$subcommand" in
     cargo)
         docker compose run --rm --no-deps -e "APP_KEY=$(throwaway_app_key)" ${no_tty[@]+"${no_tty[@]}"} tools cargo "$@"
         ;;
-    npm)
-        docker compose run --rm --no-deps ${no_tty[@]+"${no_tty[@]}"} vite npm "$@"
+    bun)
+        docker compose run --rm --no-deps ${no_tty[@]+"${no_tty[@]}"} vite bun "$@"
         ;;
     secrets:check)
         check_secrets

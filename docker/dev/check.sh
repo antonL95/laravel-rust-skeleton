@@ -3,7 +3,7 @@ set -euo pipefail
 
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
-npm run types:check
-npm run check
-npm run build
+bun run types:check
+bun run check
+bun run build:ssr
 cargo test
