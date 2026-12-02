@@ -24,7 +24,7 @@ Requires Rust (`1.99+`), Bun (`1.4.5+`), the [Laravel CLI](https://laravel.com/r
 
 ### Isolated container workflow (optional)
 
-If you prefer running everything inside isolated Docker containers with zero host runtimes, this repository includes `compose.dev.yaml`, `docker/dev/`, and `bin/dev`. That setup expects an external Docker reverse proxy and local CA network alongside Bitwarden Secrets Manager (`bws`) for runtime secrets. You can adapt `compose.dev.yaml` and `bin/dev` to your own local Docker proxy or ignore them and use the standard setup above.
+If you prefer running everything inside isolated Docker containers with zero host runtimes, this repository includes `compose.dev.yaml`, `docker/dev/`, and `bin/dev`. That setup expects an external Docker reverse proxy and local CA network. It needs no secrets manager: configuration comes from `.env`, and the first `bin/dev up` generates a local `APP_KEY` in it. You can adapt `compose.dev.yaml` and `bin/dev` to your own local Docker proxy or ignore them and use the standard setup above.
 
 ## Passkeys
 

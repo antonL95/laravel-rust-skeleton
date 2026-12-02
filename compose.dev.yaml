@@ -40,22 +40,10 @@ x-environment: &environment
   NODE_EXTRA_CA_CERTS: /etc/devstack/root.crt
   SSL_CERT_FILE: /etc/devstack/ca-bundle.pem
 
-x-app-secrets: &app-secrets
-  APP_KEY:
-  GOOGLE_CLIENT_ID:
-  GOOGLE_CLIENT_SECRET:
-  GOOGLE_REDIRECT_URI:
-  STRIPE_KEY:
-  STRIPE_SECRET:
-  STRIPE_WEBHOOK_SECRET:
-  STRIPE_CURRENCY:
-  STRIPE_CURRENCY_LOCALE:
-
 x-app: &app
   <<: *image
   volumes: *project-volumes
-  environment:
-    <<: [*app-secrets, *environment]
+  environment: *environment
   depends_on:
     pgsql:
       condition: service_healthy

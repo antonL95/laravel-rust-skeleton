@@ -4,14 +4,11 @@ set -euo pipefail
 project_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 cd "$project_root"
 
-keychain_service="bws-dev"
-local_config="$project_root/.dev.local"
-secret_prefix="LARAVEL_RUST_SKELETON_"
 main_stack_name="laravel-rust-skeleton"
 shared_cargo_home="devstack-cargo-home"
 shared_cargo_build="devstack-cargo-build"
 app_service="app"
-secret_services=(app queue reverb-server)
+env_services=(app queue reverb-server)
 
 fail() {
     echo "bin/dev: $*" >&2
@@ -52,25 +49,24 @@ usage() {
     cat <<USAGE
 Usage: bin/dev <command> [arguments]
 
-  up                Build and start the stack with secrets from Bitwarden
+  up                Build and start the stack
   up --workers      Also start the queue worker
   workers:stop      Stop the queue worker
-  restart           Recreate the app containers with fresh secrets from Bitwarden
+  restart           Recreate the app containers, for example after changing .env
   down              Stop the stack (volumes are kept)
   down --others     Stop every other bin/dev stack on this machine
   compose ...       Run any docker compose command against this checkout's stack
-  secrets:check     List which secrets Bitwarden holds for this app (names only)
   logs [service]    Follow logs
   laravel ...       Run a Laravel command in the $app_service container
   shell             Open a shell in the $app_service container
   test ...          Run cargo test in the tools container
   check             Run every Rust and frontend check in the tools container
-  tools ...         Run a command in the tools container (no secrets)
-  cargo ...         Run Cargo in a one off tools container without app secrets
+  tools ...         Run a command in the tools container
+  cargo ...         Run Cargo in a one off tools container
   cargo:sweep ...   Prune stale Rust build artifacts from the shared build cache (default --maxsize 4GB)
-  bun ...           Run Bun in a one off vite container without secrets
+  bun ...           Run Bun in a one off vite container
 
-  worktree:init               Prepare .env and .dev.local in a new git worktree
+  worktree:init               Prepare .env in a new git worktree
   worktree:list               List the worktrees with their stacks
   worktree:remove <name> [--force]
                               Delete a worktree's stack (database included) and the worktree
@@ -82,74 +78,6 @@ no_tty=()
 if ! { [ -t 0 ] && [ -t 1 ]; }; then
     no_tty=(-T)
 fi
-
-read_project_id() {
-    [ -f "$local_config" ] || fail "missing $local_config. Create it with a line BWS_PROJECT_ID=<your Bitwarden project id>."
-
-    local value
-    value="$(sed -n 's/^BWS_PROJECT_ID=//p' "$local_config" | tail -n 1 | tr -d '"'"'"' \r')"
-    [ -n "$value" ] || fail "BWS_PROJECT_ID is not set in $local_config."
-
-    echo "$value"
-}
-
-read_access_token() {
-    command -v security >/dev/null 2>&1 || fail "the macOS security tool is not available."
-
-    local token
-    if ! token="$(security find-generic-password -s "$keychain_service" -w 2>/dev/null)"; then
-        fail "no Keychain item named $keychain_service. Add it with: security add-generic-password -a \"\$USER\" -s $keychain_service -w"
-    fi
-    [ -n "$token" ] || fail "the Keychain item $keychain_service is empty."
-
-    echo "$token"
-}
-
-with_secrets() {
-    command -v bws >/dev/null 2>&1 || fail "bws is not installed. See readme.md, Local development."
-
-    local project_id token
-    project_id="$(read_project_id)"
-    token="$(read_access_token)"
-
-    BWS_ACCESS_TOKEN="$token" bws run --project-id "$project_id" -- env -u BWS_ACCESS_TOKEN "$project_root/bin/dev" __unprefix "$@"
-}
-
-expected_secret_names() {
-    sed -n '/^x-app-secrets:/,/^[^ ]/s/^ *\([A-Z_][A-Z0-9_]*\):.*/\1/p' "$COMPOSE_FILE"
-}
-
-check_secrets() {
-    command -v bws >/dev/null 2>&1 || fail "bws is not installed. See readme.md, Local development."
-    command -v jq >/dev/null 2>&1 || fail "jq is not installed."
-
-    local project_id token stored expected name status missing=0
-    project_id="$(read_project_id)"
-    token="$(read_access_token)"
-
-    stored="$(BWS_ACCESS_TOKEN="$token" bws secret list "$project_id" -o json -c no | jq -r '.[].key')" \
-        || fail "bws could not read project $project_id. Check the token, the server (bws config server-base) and the machine account's project access."
-    expected="$(expected_secret_names)"
-
-    echo "Project $project_id holds $(grep -c . <<<"$stored" || true) secrets."
-    for name in $expected; do
-        if grep -qx "$secret_prefix$name" <<<"$stored"; then
-            status="set as $secret_prefix$name"
-        elif grep -qx "$name" <<<"$stored"; then
-            status="set as shared $name"
-        else
-            status="missing"
-            missing=$((missing + 1))
-        fi
-        printf '  %-36s %s\n' "$name" "$status"
-    done
-
-    for name in $(grep "^$secret_prefix" <<<"$stored" || true); do
-        grep -qx "${name#"$secret_prefix"}" <<<"$expected" || echo "  $name is in Bitwarden but not listed in x-app-secrets"
-    done
-
-    echo "$missing of $(wc -w <<<"$expected" | tr -d ' ') expected secrets are missing."
-}
 
 require_devstack() {
     [ -x "$devstack_bin" ] || fail "missing $devstack_bin. Clone antonL95/devstack to $devstack_dir or set DEVSTACK_DIR."
@@ -189,13 +117,9 @@ init_worktree() {
     [ ! -e .env ] || fail ".env already exists in $project_root."
     [ -f "$main_worktree/.env" ] || fail "the main checkout has no .env to copy."
 
-    grep -vE '^COMPOSE_PROJECT_NAME=' "$main_worktree/.env" \
+    grep -vE '^(COMPOSE_PROJECT_NAME|APP_KEY)=' "$main_worktree/.env" \
         | sed "s/$main_stack_name\.test/$COMPOSE_PROJECT_NAME.test/g" > .env
     echo "COMPOSE_PROJECT_NAME=$COMPOSE_PROJECT_NAME" >> .env
-
-    if [ -f "$main_worktree/.dev.local" ]; then
-        cp "$main_worktree/.dev.local" .dev.local
-    fi
 
     mkdir -p node_modules target
 
@@ -295,21 +219,18 @@ prune_stacks() {
     done
 }
 
-unprefix_secrets_and_exec() {
-    local name prefixed
-    for name in $(expected_secret_names); do
-        prefixed="$secret_prefix$name"
-        if [ -n "${!prefixed+set}" ]; then
-            export "$name=${!prefixed}"
-            unset "$prefixed"
-        fi
-    done
-
-    exec "$@"
-}
-
 throwaway_app_key() {
     echo "base64:$(head -c 32 /dev/urandom | base64)"
+}
+
+ensure_app_key() {
+    if grep -qE '^APP_KEY=.+' .env; then
+        return
+    fi
+
+    local env_without_key
+    env_without_key="$(grep -v '^APP_KEY=' .env || true)"
+    printf '%s\nAPP_KEY=%s\n' "$env_without_key" "$(throwaway_app_key)" > .env
 }
 
 worker_services() {
@@ -324,7 +245,7 @@ restart_services() {
     local service workers running
     workers="$(worker_services)"
     running="$(running_worker_services)"
-    for service in "${secret_services[@]}"; do
+    for service in "${env_services[@]}"; do
         if ! grep -qx "$service" <<<"$workers" || grep -qx "$service" <<<"$running"; then
             echo "$service"
         fi
@@ -355,7 +276,7 @@ subcommand="$1"
 shift
 
 case "$subcommand" in
-    help | -h | --help | secrets:check | __unprefix | worktree:*) ;;
+    help | -h | --help | worktree:*) ;;
     *)
         check_env_file
         docker volume create "$shared_cargo_home" >/dev/null
@@ -374,8 +295,9 @@ case "$subcommand" in
             shift
             export COMPOSE_PROFILES=workers
         fi
+        ensure_app_key
         start_shared_services
-        with_secrets docker compose up -d --build "$@"
+        docker compose up -d --build "$@"
         ;;
     workers:stop)
         services="$(worker_services)"
@@ -383,8 +305,9 @@ case "$subcommand" in
         docker compose --profile workers stop $services
         ;;
     restart)
+        ensure_app_key
         start_shared_services
-        with_secrets docker compose up -d --build --force-recreate $(restart_services) "$@"
+        docker compose up -d --build --force-recreate $(restart_services) "$@"
         ;;
     down)
         if [ "${1:-}" = "--others" ]; then
@@ -435,9 +358,6 @@ case "$subcommand" in
     bun)
         docker compose run --rm --no-deps ${no_tty[@]+"${no_tty[@]}"} vite bun "$@"
         ;;
-    secrets:check)
-        check_secrets
-        ;;
     worktree:init)
         init_worktree
         ;;
@@ -449,9 +369,6 @@ case "$subcommand" in
         ;;
     worktree:prune)
         prune_stacks "$@"
-        ;;
-    __unprefix)
-        unprefix_secrets_and_exec "$@"
         ;;
     help | -h | --help)
         usage
