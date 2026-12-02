@@ -26,7 +26,7 @@ Everything runs in Docker. No Rust, Bun or Node runs on the Mac.
 | Command | What it does |
 |---------|--------------|
 | `bin/dev up` | Starts the app, Vite, Reverb and Postgres |
-| `bin/dev up --workers` | Also starts the queue worker |
+| `bin/dev up --workers` | Also starts the queue worker, which queued emails and live toasts need |
 | `bin/dev down` | Stops the stack and keeps its data |
 | `bin/dev laravel ...` | Runs a Laravel command |
 | `bin/dev test` | Runs the tests in a separate database |

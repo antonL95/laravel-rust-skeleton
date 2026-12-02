@@ -1,6 +1,7 @@
 mod features {
     mod api;
     mod auth;
+    mod broadcasting;
     mod dashboard;
     mod inertia;
     mod passkeys;

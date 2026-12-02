@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
 
 export type Appearance = 'light' | 'dark' | 'system';
 
@@ -50,20 +50,28 @@ export function initializeTheme() {
     mediaQuery()?.addEventListener('change', handleSystemThemeChange);
 }
 
-export function useAppearance() {
-    const [appearance, setAppearance] = useState<Appearance>(() => {
-        if (typeof window === 'undefined') {
-            return 'system';
-        }
+const appearanceListeners = new Set<() => void>();
 
-        return (localStorage.getItem('appearance') as Appearance | null) ?? 'system';
-    });
+const subscribeToAppearance = (listener: () => void) => {
+    appearanceListeners.add(listener);
+
+    return () => {
+        appearanceListeners.delete(listener);
+    };
+};
+
+const readAppearance = (): Appearance => (localStorage.getItem('appearance') as Appearance | null) ?? 'system';
+
+const readServerAppearance = (): Appearance => 'system';
+
+export function useAppearance() {
+    const appearance = useSyncExternalStore(subscribeToAppearance, readAppearance, readServerAppearance);
 
     const updateAppearance = useCallback((mode: Appearance) => {
-        setAppearance(mode);
         localStorage.setItem('appearance', mode);
         setCookie('appearance', mode);
         applyTheme(mode);
+        appearanceListeners.forEach((listener) => listener());
     }, []);
 
     useEffect(() => {
