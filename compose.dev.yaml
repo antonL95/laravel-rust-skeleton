@@ -39,6 +39,9 @@ x-environment: &environment
 
 x-app-secrets: &app-secrets
   APP_KEY:
+  GOOGLE_CLIENT_ID:
+  GOOGLE_CLIENT_SECRET:
+  GOOGLE_REDIRECT_URI:
 
 x-app: &app
   <<: *image

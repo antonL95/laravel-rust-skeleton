@@ -1,0 +1,33 @@
+use laravel::http::{Method, Next, middleware};
+use laravel::prelude::*;
+
+use crate::actions::auth::confirmed_within;
+
+pub const STANDARD_CONFIRMATION_MINUTES: i64 = 180;
+pub const STRICT_CONFIRMATION_MINUTES: i64 = 15;
+
+#[middleware]
+pub async fn require_recent_confirmation(session: Session, request: Request, next: Next, minutes: i64) -> Response {
+    if confirmed_within(&session, minutes) {
+        return next.run(request).await;
+    }
+
+    if request.expects_json() {
+        return (
+            StatusCode::LOCKED,
+            Json(serde_json::json!({ "message": "Confirmation required." })),
+        )
+            .into_response();
+    }
+
+    let intended = match *request.method() {
+        Method::GET => Some(request.full_url()),
+        _ => session.previous_url(),
+    };
+
+    if let Some(intended) = intended {
+        session.put("url.intended", intended);
+    }
+
+    Redirect::to("/confirm-password").into_response()
+}
