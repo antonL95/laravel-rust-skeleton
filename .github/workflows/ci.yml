@@ -1,31 +1,38 @@
 name: CI
 
 on:
-    push:
-        branches: [main, master, 0.x]
     pull_request:
+        paths-ignore:
+            - '*.md'
+            - 'docs/**'
+            - '.agents/**'
+            - '.claude/**'
+            - '.codex/**'
+    workflow_dispatch:
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+    cancel-in-progress: true
 
 permissions:
     contents: read
 
-concurrency:
-    group: ${{ github.workflow }}-${{ github.ref }}
-    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
     rust:
         name: Rust
-        runs-on: ubuntu-latest
+        runs-on: ubuntu-24.04
+        timeout-minutes: 20
         services:
             postgres:
-                image: postgres:18-alpine
+                image: pgvector/pgvector:pg18
                 env:
-                    POSTGRES_PASSWORD: password
-                    POSTGRES_DB: laravel
+                    POSTGRES_USER: root
+                    POSTGRES_DB: laravel_test
+                    POSTGRES_HOST_AUTH_METHOD: trust
                 ports:
                     - 5432:5432
                 options: >-
-                    --health-cmd "pg_isready -U postgres"
+                    --health-cmd "pg_isready -U root -d laravel_test"
                     --health-interval 5s
                     --health-timeout 5s
                     --health-retries 10
@@ -33,38 +40,47 @@ jobs:
             CARGO_TERM_COLOR: always
             CARGO_INCREMENTAL: 0
             CARGO_BUILD_BUILD_DIR: '{workspace-root}/target'
-            DATABASE_URL: postgres://postgres:password@127.0.0.1:5432/laravel
+            DATABASE_URL: postgres://root@127.0.0.1:5432/laravel_test
         steps:
-            - uses: actions/checkout@v7
+            - name: Checkout
+              uses: actions/checkout@v7
 
-            - uses: dtolnay/rust-toolchain@stable
+            - name: Setup Rust
+              uses: dtolnay/rust-toolchain@1.99
               with:
                   components: rustfmt, clippy
 
             - name: Check formatting
               run: cargo fmt --check
 
-            - uses: Swatinem/rust-cache@v2
+            - name: Cache Cargo dependencies
+              uses: Swatinem/rust-cache@v2
               with:
                   cache-on-failure: true
 
             - name: Lint
+              if: ${{ !cancelled() }}
               run: cargo clippy --all-targets -- -D warnings
 
             - name: Test
+              if: ${{ !cancelled() }}
               run: cargo test
 
     frontend:
         name: Frontend
-        runs-on: ubuntu-latest
+        runs-on: ubuntu-24.04
+        timeout-minutes: 15
         steps:
-            - uses: actions/checkout@v7
+            - name: Checkout
+              uses: actions/checkout@v7
 
-            - uses: oven-sh/setup-bun@v2
+            - name: Setup Bun
+              uses: oven-sh/setup-bun@v2
               with:
                   bun-version: '1.4.5'
 
-            - uses: actions/cache@v5
+            - name: Cache Bun dependencies
+              uses: actions/cache@v6
               with:
                   path: ~/.bun/install/cache
                   key: bun-1.4.5-${{ hashFiles('bun.lock') }}
@@ -77,9 +93,11 @@ jobs:
               run: bun --bun run types:check
 
             - name: Lint and format
+              if: ${{ !cancelled() }}
               run: bun --bun run check
 
             - name: Build assets and SSR bundle
+              if: ${{ !cancelled() }}
               run: bun --bun run build:ssr
 
             - name: SSR smoke test
@@ -101,7 +119,8 @@ jobs:
 
     docker:
         name: Docker
-        runs-on: ubuntu-latest
+        runs-on: ubuntu-24.04
+        timeout-minutes: 25
         env:
             APP_DOMAIN: example.test
             VITE_APP_NAME: Laravel Rust Skeleton
@@ -110,9 +129,11 @@ jobs:
             VITE_REVERB_PORT: 443
             VITE_REVERB_SCHEME: https
         steps:
-            - uses: actions/checkout@v7
+            - name: Checkout
+              uses: actions/checkout@v7
 
-            - uses: docker/setup-buildx-action@v3
+            - name: Set up Docker Buildx
+              uses: docker/setup-buildx-action@v3
 
             - name: Build app image
               uses: docker/build-push-action@v6
@@ -150,15 +171,15 @@ jobs:
               run: |
                   docker network create coolify
                   docker run -d --name postgres --network coolify \
-                      -e POSTGRES_PASSWORD=password -e POSTGRES_DB=laravel \
-                      --health-cmd "pg_isready -U postgres" --health-interval 2s --health-retries 30 \
-                      postgres:18-alpine
+                      -e POSTGRES_USER=root -e POSTGRES_DB=laravel_test -e POSTGRES_HOST_AUTH_METHOD=trust \
+                      --health-cmd "pg_isready -U root -d laravel_test" --health-interval 2s --health-retries 30 \
+                      pgvector/pgvector:pg18
                   cat > .env <<EOF
                   APP_ENV=production
                   APP_DEBUG=false
                   APP_KEY=base64:$(head -c 32 /dev/urandom | base64)
                   APP_URL=https://example.test
-                  DATABASE_URL=postgres://postgres:password@postgres/laravel
+                  DATABASE_URL=postgres://root@postgres/laravel_test
                   SESSION_DRIVER=database
                   CACHE_STORE=database
                   OTEL_SDK_DISABLED=true
@@ -176,7 +197,9 @@ jobs:
 
             - name: Verify server side rendering
               run: |
-                  docker compose -f docker-compose.yaml exec -T app curl -sf http://127.0.0.1:8000/ | grep -q 'data-server-rendered="true"'
+                  docker compose -f docker-compose.yaml exec -T app \
+                      curl -sf -H 'Host: example.test' -H 'X-Forwarded-Proto: https' http://127.0.0.1:8000/ \
+                      | grep -q 'data-server-rendered="true"'
 
             - name: Show logs on failure
               if: failure()
