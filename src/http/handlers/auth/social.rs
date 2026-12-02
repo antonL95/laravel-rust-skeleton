@@ -4,8 +4,8 @@ use laravel::db::{self, col};
 use laravel::model::{FoundOrCreated, create, update};
 use laravel::prelude::*;
 
-use super::{confirmations, sessions};
-use crate::actions::auth::{GOOGLE_CONFIRMATION, begin_login};
+use super::{confirmations, sessions, two_factor_challenges};
+use crate::actions::auth::{GOOGLE_CONFIRMATION, LoginStep, begin_login};
 use crate::http::handlers::dashboard;
 use crate::models::User;
 
@@ -48,7 +48,9 @@ pub async fn callback(auth: Auth<User>, session: Session) -> laravel::Result<Red
         ));
     };
 
-    begin_login(&auth, &session, &user, true).await?;
+    if begin_login(&auth, &session, &user, true).await? == LoginStep::TwoFactorRequired {
+        return Ok(redirect!(two_factor_challenges::create));
+    }
 
     Ok(Redirect::intended(dashboard::show, ()))
 }
@@ -75,14 +77,14 @@ async fn find_or_create_user(profile: &social::User) -> laravel::Result<Option<U
     }
 
     if user.email_verified_at.is_none() {
-        claim_unverified(&mut user, profile).await?;
-    } else {
-        update!(user {
-            provider: &profile.provider,
-            provider_id: &profile.id
-        })
-        .await?;
+        return claim_unverified(user.id, profile).await;
     }
+
+    update!(user {
+        provider: &profile.provider,
+        provider_id: &profile.id
+    })
+    .await?;
 
     Ok(Some(user))
 }
@@ -107,15 +109,33 @@ async fn create_user(profile: &social::User, email: &str) -> laravel::Result<Opt
     })
 }
 
-async fn claim_unverified(user: &mut User, profile: &social::User) -> laravel::Result<()> {
-    db::transaction(async |_| {
-        update!(user {
+pub async fn claim_unverified(user_id: i64, profile: &social::User) -> laravel::Result<Option<User>> {
+    let claimed = db::transaction(async |_| {
+        let locked: Option<i64> = db::table("users")
+            .filter(col("id").eq(user_id))
+            .lock_for_update()
+            .value("id")
+            .await?;
+
+        let Some(user) = locked.and(User::find(user_id).await?) else {
+            return Ok(false);
+        };
+
+        if user.email_verified_at.is_some() || user.provider_id.is_some() {
+            return Ok(false);
+        }
+
+        update!(User::query().filter(User::id.eq(user.id)) {
             password: None::<laravel::hash::PasswordHash>,
             remember_token: None::<laravel::auth::RememberToken>,
             pending_email: None::<String>,
             email_verified_at: laravel::now(),
             provider: &profile.provider,
             provider_id: &profile.id,
+            two_factor_secret: None::<String>,
+            two_factor_recovery_codes: None::<Vec<String>>,
+            two_factor_confirmed_at: None::<laravel::time::Timestamp>,
+            two_factor_last_used_step: None::<i64>,
         })
         .await?;
 
@@ -124,7 +144,13 @@ async fn claim_unverified(user: &mut User, profile: &social::User) -> laravel::R
             .delete()
             .await?;
 
-        Ok(())
+        Ok(true)
     })
-    .await
+    .await?;
+
+    if !claimed {
+        return Ok(None);
+    }
+
+    User::find(user_id).await
 }

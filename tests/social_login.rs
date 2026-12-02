@@ -2,7 +2,7 @@ use app::actions::auth::GOOGLE_CONFIRMATION;
 use app::models::User;
 use laravel::auth::social::{self, Provider};
 use laravel::db::{self, col};
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 
 fn app_with_google() -> Application {
@@ -127,7 +127,7 @@ async fn verified_accounts_are_linked_by_verified_email(app: Application) -> lar
 
 #[laravel::test]
 async fn claiming_an_unverified_account_clears_its_credentials(app: Application) -> laravel::Result<()> {
-    let user = create!(User::factory().unverified() {
+    let mut user = create!(User::factory().unverified() {
         pending_email: "attacker@example.com",
     })
     .await?;
@@ -142,6 +142,14 @@ async fn claiming_an_unverified_account_clears_its_credentials(app: Application)
         .await
         .assert_redirect_to("/verify-email");
 
+    update!(user {
+        two_factor_secret: "JBSWY3DPEHPK3PXP",
+        two_factor_recovery_codes: vec!["abc-def".to_owned()],
+        two_factor_confirmed_at: laravel::now(),
+        two_factor_last_used_step: 7_i64,
+    })
+    .await?;
+
     let _social = social::fake().with(
         Provider::GOOGLE,
         social::User::fake("google-123").verified_email(&user.email),
@@ -154,6 +162,10 @@ async fn claiming_an_unverified_account_clears_its_credentials(app: Application)
 
     let claimed = User::find_or_fail(user.id).await?;
 
+    assert!(claimed.two_factor_secret.is_none());
+    assert!(claimed.two_factor_recovery_codes.is_none());
+    assert!(claimed.two_factor_confirmed_at.is_none());
+    assert!(claimed.two_factor_last_used_step.is_none());
     assert!(claimed.password.is_none());
     assert!(claimed.pending_email.is_none());
     assert!(claimed.email_verified_at.is_some());

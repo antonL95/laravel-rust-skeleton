@@ -4,9 +4,14 @@ use laravel::prelude::*;
 
 use crate::http::handlers::auth::{
     confirmations, email_verifications, new_passwords, password_reset_links, registrations, sessions, social,
+    two_factor_challenges,
 };
-use crate::http::handlers::settings::{self, appearance, email_changes, passwords, profiles};
+use crate::http::handlers::settings::{self, appearance, email_changes, passwords, profiles, security};
+use crate::http::handlers::two_factor::{
+    authentications, confirmed_authentications, qr_codes, recovery_codes, secret_keys,
+};
 use crate::http::handlers::{dashboard, welcome};
+use crate::http::middleware::{STRICT_CONFIRMATION_MINUTES, require_recent_confirmation};
 
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
@@ -31,6 +36,12 @@ pub fn routes(route: &mut Router) {
         route
             .post("/reset-password", new_passwords::store)
             .middleware(Throttle::per_minute(5).bucket("reset-password"));
+
+        route.get("/two-factor-challenge", two_factor_challenges::create);
+        route
+            .post("/two-factor-challenge", two_factor_challenges::store)
+            .middleware(Throttle::per_minute(30).bucket("two-factor-challenge"));
+        route.delete("/two-factor-challenge", two_factor_challenges::destroy);
 
         route
             .get("/auth/google/redirect", social::redirect)
@@ -78,6 +89,36 @@ pub fn routes(route: &mut Router) {
             .middleware(Throttle::per_minute(6).bucket("password-update"));
         route.get("/settings/appearance", appearance::show);
     });
+
+    route
+        .middleware((
+            Authenticate,
+            RequireVerifiedEmail,
+            require_recent_confirmation(STRICT_CONFIRMATION_MINUTES),
+        ))
+        .group(|route| {
+            route.get("/settings/security", security::show);
+
+            route
+                .post("/user/two-factor-authentication", authentications::store)
+                .middleware(Throttle::per_minute(6).bucket("two-factor-enable"));
+            route
+                .delete("/user/two-factor-authentication", authentications::destroy)
+                .middleware(Throttle::per_minute(6).bucket("two-factor-disable"));
+            route
+                .post(
+                    "/user/confirmed-two-factor-authentication",
+                    confirmed_authentications::store,
+                )
+                .middleware(Throttle::per_minute(6).bucket("two-factor-confirm"));
+
+            route.get("/user/two-factor-qr-code", qr_codes::show);
+            route.get("/user/two-factor-secret-key", secret_keys::show);
+            route.get("/user/two-factor-recovery-codes", recovery_codes::show);
+            route
+                .post("/user/two-factor-recovery-codes", recovery_codes::store)
+                .middleware(Throttle::per_minute(6).bucket("two-factor-regenerate"));
+        });
 
     route.middleware((Authenticate, RequireVerifiedEmail)).group(|route| {
         route.get("/dashboard", dashboard::show);

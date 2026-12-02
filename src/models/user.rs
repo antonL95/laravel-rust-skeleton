@@ -1,10 +1,14 @@
 use laravel::auth::social::Provider;
 use laravel::auth::{Authenticatable, MustVerifyEmail, RememberToken};
+use laravel::crypt::Encrypted;
 use laravel::hash::PasswordHash;
 use laravel::mail::Address;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 use serde::Serialize;
+use totp_rs::Secret;
+
+use crate::actions::auth::two_factor::generate_recovery_codes;
 
 #[model]
 #[derive(Authenticatable, MustVerifyEmail)]
@@ -21,6 +25,13 @@ pub struct User {
     pub provider: Option<Provider>,
     #[serde(skip)]
     pub provider_id: Option<String>,
+    #[serde(skip)]
+    pub two_factor_secret: Option<Encrypted<String>>,
+    #[serde(skip)]
+    pub two_factor_recovery_codes: Option<Encrypted<Vec<String>>>,
+    pub two_factor_confirmed_at: Option<Timestamp>,
+    #[serde(skip)]
+    pub two_factor_last_used_step: Option<i64>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
@@ -37,6 +48,10 @@ impl User {
 
     pub fn has_password(&self) -> bool {
         self.password.is_some()
+    }
+
+    pub fn has_two_factor(&self) -> bool {
+        self.two_factor_confirmed_at.is_some()
     }
 
     pub fn has_google(&self) -> bool {
@@ -92,6 +107,17 @@ impl UserFactory {
 
     pub fn unverified(self) -> Self {
         self.state(|user, _| user.email_verified_at(None::<Timestamp>))
+    }
+
+    pub fn two_factor(self) -> Self {
+        let secret = Secret::generate().to_base32();
+        let codes = generate_recovery_codes();
+
+        self.state(move |user, _| {
+            user.two_factor_secret(secret.clone())
+                .two_factor_recovery_codes(codes.clone())
+                .two_factor_confirmed_at(laravel::now())
+        })
     }
 
     pub fn google(self, provider_id: &str) -> Self {

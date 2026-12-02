@@ -77,7 +77,8 @@
             },
             "page_title": "Two-Factor Authentication",
             "submit": "Continue",
-            "or_you_can": "or you can "
+            "or_you_can": "or you can ",
+            "back_to_login": "back to login"
         },
         "verify_email": {
             "title": "Verify email",
@@ -131,6 +132,7 @@
             "nav": {
                 "profile": "Profile",
                 "password": "Password",
+                "security": "Security",
                 "appearance": "Appearance"
             }
         },
@@ -192,7 +194,32 @@
             "disabled_badge": "Disabled",
             "disabled_paragraph": "When you enable two-factor authentication, you will be prompted for a secure pin during login. This pin can be retrieved from a TOTP-supported application on your phone.",
             "continue_setup": "Continue Setup",
-            "enable_button": "Enable 2FA"
+            "enable_button": "Enable 2FA",
+            "setup_title": "Enable Two-Factor Authentication",
+            "setup_description": "To finish enabling two-factor authentication, scan the QR code or enter the setup key in your authenticator app",
+            "verify_title": "Verify Authentication Code",
+            "verify_description": "Enter the 6-digit code from your authenticator app",
+            "qr_alt": "QR code for your authenticator app",
+            "continue_button": "Continue",
+            "back_button": "Back",
+            "confirm_button": "Confirm",
+            "manual_divider": "or, enter the code manually",
+            "recovery_title": "2FA Recovery Codes",
+            "recovery_description": "Recovery codes let you regain access if you lose your 2FA device. Store them in a secure password manager.",
+            "view_codes": "View Recovery Codes",
+            "hide_codes": "Hide Recovery Codes",
+            "regenerate_codes": "Regenerate Codes",
+            "recovery_hint": "Each recovery code can be used once to access your account and will be removed after use. If you need more, click Regenerate Codes above.",
+            "recovery_list_label": "Recovery codes",
+            "error_title": "Something went wrong.",
+            "error_setup": "Failed to start two-factor authentication.",
+            "error_qr": "Failed to fetch the QR code.",
+            "error_key": "Failed to fetch the setup key.",
+            "error_recovery": "Failed to fetch the recovery codes.",
+            "error_disable": "Failed to disable two-factor authentication.",
+            "error_invalid_code": "The provided two factor authentication code was invalid.",
+            "error_regenerate": "Failed to regenerate the recovery codes.",
+            "error_too_many": "Too many attempts. Please wait a moment and try again."
         },
         "passkeys": {
             "title": "Passkeys",

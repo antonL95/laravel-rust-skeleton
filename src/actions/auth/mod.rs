@@ -1,5 +1,8 @@
 mod begin_login;
 mod email_change;
+mod pending_login;
+pub mod two_factor;
 
-pub use begin_login::{GOOGLE_CONFIRMATION, begin_login, confirmed_within, mark_confirmed};
+pub use begin_login::{GOOGLE_CONFIRMATION, LoginStep, begin_login, confirmed_within, mark_confirmed};
 pub use email_change::{email_hash, request_email_change};
+pub use pending_login::PendingLogin;

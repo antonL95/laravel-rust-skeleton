@@ -2,6 +2,7 @@ pub mod appearance;
 pub mod email_changes;
 pub mod passwords;
 pub mod profiles;
+pub mod security;
 
 use laravel::prelude::*;
 

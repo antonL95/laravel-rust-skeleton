@@ -8,9 +8,10 @@ import { useTranslation } from '@/hooks/use-translation';
 import { cn } from '@/lib/utils';
 import { type NavItem } from '@/types';
 
-const sidebarNavItems: NavItem[] = [
+const sidebarNavItems: (NavItem & { prefetch?: boolean })[] = [
     { title: 'settings.layout.nav.profile', href: '/settings/profile', icon: null },
     { title: 'settings.layout.nav.password', href: '/settings/password', icon: null },
+    { title: 'settings.layout.nav.security', href: '/settings/security', icon: null, prefetch: false },
     { title: 'settings.layout.nav.appearance', href: '/settings/appearance', icon: null },
 ];
 
@@ -35,7 +36,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                                     'bg-muted': currentPath === item.href,
                                 })}
                             >
-                                <Link href={item.href} prefetch>
+                                <Link href={item.href} prefetch={item.prefetch ?? true}>
                                     {item.icon && <item.icon className="h-4 w-4" />}
                                     {t(item.title)}
                                 </Link>

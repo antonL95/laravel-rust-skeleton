@@ -9,14 +9,18 @@ publish = false
 name = "app"
 
 [dependencies]
+base64 = "0.23.1"
 hex = "0.4.3"
 laravel-rust = { version = "0.1", features = ["database-postgres", "redis", "sqs", "reverb"] }
 mimalloc = "0.1"
+qrcode = { version = "0.15.0", default-features = false, features = ["svg"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.11.3"
+subtle = "2.6.1"
 thiserror = "2"
 tokio = { version = "1", features = ["fs", "io-util", "macros"] }
+totp-rs = { version = "6.0.0", features = ["gen_secret", "otpauth"] }
 tracing = "0.1"
 
 [profile.dev]
