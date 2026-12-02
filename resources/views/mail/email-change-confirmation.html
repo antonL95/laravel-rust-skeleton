@@ -1,0 +1,15 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>Confirm your new email address</h1>
+    <p>Use the button below to make this the email address for your {{ app_name }} account.</p>
+
+    {{ mail.button("Confirm email address", url) }}
+
+    <p>This link expires in 60 minutes. If you didn't ask for this change, you can ignore this email.</p>
+{% endblock %}
+
+{% block subcopy %}
+    {% call mail.subcopy() %}If the button doesn't work, paste this URL into your browser: <a href="{{ url }}">{{ url }}</a>{% endcall %}
+{% endblock %}

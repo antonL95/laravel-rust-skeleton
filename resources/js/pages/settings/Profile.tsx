@@ -1,0 +1,126 @@
+import { Form, Head, Link, usePage } from '@inertiajs/react';
+
+import DeleteUser from '@/components/delete-user';
+import HeadingSmall from '@/components/heading-small';
+import InputError from '@/components/input-error';
+import StatusMessage from '@/components/status-message';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useTranslation } from '@/hooks/use-translation';
+import AppLayout from '@/layouts/app-layout';
+import SettingsLayout from '@/layouts/settings/layout';
+import { type BreadcrumbItem, type SharedData } from '@/types';
+
+export default function Profile() {
+    const { auth, status } = usePage<SharedData>().props;
+    const user = auth!.user!;
+    const t = useTranslation();
+
+    const breadcrumbs: BreadcrumbItem[] = [{ title: t('settings.profile.page_title'), href: '/settings/profile' }];
+
+    return (
+        <AppLayout breadcrumbs={breadcrumbs}>
+            <Head title={t('settings.profile.page_title')} />
+
+            <SettingsLayout>
+                <div className="space-y-6">
+                    <HeadingSmall
+                        title={t('settings.profile.heading')}
+                        description={t('settings.profile.description')}
+                    />
+
+                    <StatusMessage
+                        message={
+                            status === 'verification-link-sent' ? t('settings.profile.verification_link_sent') : status
+                        }
+                    />
+
+                    <Form
+                        action="/settings/profile"
+                        method="patch"
+                        options={{ preserveScroll: true }}
+                        className="space-y-6"
+                    >
+                        {({ processing, recentlySuccessful, errors }) => (
+                            <>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="name">{t('settings.profile.name_label')}</Label>
+
+                                    <Input
+                                        id="name"
+                                        className="mt-1 block w-full"
+                                        defaultValue={user.name}
+                                        name="name"
+                                        required
+                                        autoComplete="name"
+                                        placeholder={t('settings.profile.name_placeholder')}
+                                    />
+
+                                    <InputError className="mt-2" message={errors.name} />
+                                </div>
+
+                                <div className="grid gap-2">
+                                    <Label htmlFor="email">{t('settings.profile.email_label')}</Label>
+
+                                    <Input
+                                        id="email"
+                                        type="email"
+                                        className="mt-1 block w-full"
+                                        defaultValue={user.email}
+                                        name="email"
+                                        required
+                                        autoComplete="username"
+                                        placeholder={t('settings.profile.email_placeholder')}
+                                    />
+
+                                    <InputError className="mt-2" message={errors.email} />
+                                </div>
+
+                                {user.pending_email && (
+                                    <p className="-mt-4 text-sm text-muted-foreground">
+                                        {t('settings.profile.pending_email_notice', { email: user.pending_email })}{' '}
+                                        <Link
+                                            href="/settings/email-change"
+                                            method="delete"
+                                            as="button"
+                                            type="button"
+                                            className="text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
+                                        >
+                                            {t('settings.profile.cancel_email_change')}
+                                        </Link>
+                                    </p>
+                                )}
+
+                                {user.email_verified_at === null && (
+                                    <p className="-mt-4 text-sm text-muted-foreground">
+                                        {t('settings.profile.unverified_notice')}{' '}
+                                        <Link
+                                            href="/verify-email"
+                                            method="post"
+                                            as="button"
+                                            type="button"
+                                            className="text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
+                                        >
+                                            {t('settings.profile.resend_cta')}
+                                        </Link>
+                                    </p>
+                                )}
+
+                                <div className="flex items-center gap-4">
+                                    <Button disabled={processing}>{t('settings.profile.save_button')}</Button>
+
+                                    {recentlySuccessful && (
+                                        <p className="text-sm text-neutral-600">{t('settings.common.saved')}</p>
+                                    )}
+                                </div>
+                            </>
+                        )}
+                    </Form>
+                </div>
+
+                <DeleteUser />
+            </SettingsLayout>
+        </AppLayout>
+    );
+}

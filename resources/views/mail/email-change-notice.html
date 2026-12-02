@@ -1,0 +1,8 @@
+{% extends "laravel::mail.message" %}
+
+{% block content %}
+    <h1>Email address change requested</h1>
+    <p>Hi {{ name }}, a request was made to change the email address for the {{ app_name }} account registered with this address to {{ new_email }}.</p>
+    <p>Nothing changes until the link sent to {{ new_email }} is opened. If you didn't make this request, sign in and cancel it under Settings, Profile. Then change your password, or review your Google account security if you sign in with Google.</p>
+    <p>If you never created an account with {{ app_name }}, you can ignore this email.</p>
+{% endblock %}

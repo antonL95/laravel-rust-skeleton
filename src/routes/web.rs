@@ -5,6 +5,7 @@ use laravel::prelude::*;
 use crate::http::handlers::auth::{
     confirmations, email_verifications, new_passwords, password_reset_links, registrations, sessions, social,
 };
+use crate::http::handlers::settings::{self, appearance, email_changes, passwords, profiles};
 use crate::http::handlers::{dashboard, welcome};
 
 pub fn routes(route: &mut Router) {
@@ -58,6 +59,24 @@ pub fn routes(route: &mut Router) {
         route
             .get("/confirm-auth/google/redirect", confirmations::google_redirect)
             .middleware(Throttle::per_minute(10).bucket("confirm-google"));
+
+        route.get("/settings", settings::index);
+        route.get("/settings/profile", profiles::edit);
+        route
+            .patch("/settings/profile", profiles::update)
+            .middleware(Throttle::per_minute(6).bucket("profile-update"));
+        route
+            .delete("/settings/profile", profiles::destroy)
+            .middleware(Throttle::per_minute(5).bucket("account-delete"));
+        route.delete("/settings/email-change", email_changes::destroy);
+        route
+            .get("/settings/email-change/{id}/{hash}", email_changes::update)
+            .middleware(Throttle::per_minute(6).bucket("email-change-verify"));
+        route.get("/settings/password", passwords::edit);
+        route
+            .put("/settings/password", passwords::update)
+            .middleware(Throttle::per_minute(6).bucket("password-update"));
+        route.get("/settings/appearance", appearance::show);
     });
 
     route.middleware((Authenticate, RequireVerifiedEmail)).group(|route| {

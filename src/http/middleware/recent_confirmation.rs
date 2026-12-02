@@ -12,6 +12,10 @@ pub async fn require_recent_confirmation(session: Session, request: Request, nex
         return next.run(request).await;
     }
 
+    confirmation_required(&session, &request, session.previous_url())
+}
+
+pub fn confirmation_required(session: &Session, request: &Request, return_to: Option<String>) -> Response {
     if request.expects_json() {
         return (
             StatusCode::LOCKED,
@@ -22,7 +26,7 @@ pub async fn require_recent_confirmation(session: Session, request: Request, nex
 
     let intended = match *request.method() {
         Method::GET => Some(request.full_url()),
-        _ => session.previous_url(),
+        _ => return_to,
     };
 
     if let Some(intended) = intended {

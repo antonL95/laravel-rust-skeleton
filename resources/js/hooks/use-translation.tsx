@@ -4,7 +4,7 @@ import { type SharedData } from '@/types';
 
 function replacePlaceholders(text: string, params: Record<string, string | number>): string {
     return Object.entries(params).reduce(
-        (result, [key, value]) => result.replace(new RegExp(`:${key}`, 'g'), String(value)),
+        (result, [key, value]) => result.replace(new RegExp(`:${key}`, 'g'), () => String(value)),
         text,
     );
 }

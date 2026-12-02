@@ -1,6 +1,7 @@
 use laravel::auth::Passwords;
 use laravel::hash::Password;
 use laravel::inertia::{self, Page, props};
+use laravel::model::update;
 use laravel::prelude::*;
 
 use super::sessions;
@@ -30,7 +31,11 @@ pub async fn create(Params(token): Params<String>, Query(ResetLink { email }): Q
 }
 
 pub async fn store(passwords: Passwords<User>, Valid(form): Valid<ResetPassword>) -> laravel::Result<Redirect> {
-    passwords.reset(&form.email, &form.token, &form.password).await?;
+    let mut user = passwords.reset(&form.email, &form.token, &form.password).await?;
+
+    if user.pending_email.is_some() {
+        update!(user { pending_email: None }).await?;
+    }
 
     Ok(redirect!(sessions::create).with("status", "Your password has been reset."))
 }

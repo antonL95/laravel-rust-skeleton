@@ -131,7 +131,6 @@
             "nav": {
                 "profile": "Profile",
                 "password": "Password",
-                "security": "Security",
                 "appearance": "Appearance"
             }
         },
@@ -158,7 +157,16 @@
             "pending_email_notice": "A confirmation link was sent to :email. Your address will update once confirmed.",
             "resend_cta": "Click here to resend the verification email.",
             "verification_link_sent": "A new verification link has been sent to your email address.",
-            "save_button": "Save"
+            "save_button": "Save",
+            "delete_heading": "Delete account",
+            "delete_description": "Delete your account and all of its resources",
+            "delete_warning_title": "Warning",
+            "delete_warning": "Please proceed with caution, this cannot be undone.",
+            "delete_button": "Delete account",
+            "delete_cancel": "Cancel",
+            "delete_dialog_title": "Are you sure you want to delete your account?",
+            "delete_dialog_description": "Once your account is deleted, all of its resources and data will also be permanently deleted. You will be asked to confirm your identity first.",
+            "cancel_email_change": "Cancel email change"
         },
         "password": {
             "page_title": "Password settings",
@@ -170,7 +178,9 @@
             "new_password_placeholder": "New password",
             "password_confirmation_label": "Confirm password",
             "password_confirmation_placeholder": "Confirm password",
-            "save_button": "Save password"
+            "save_button": "Save password",
+            "set_heading": "Set a password",
+            "set_description": "Your account signs in with Google. Set a password to also sign in with your email address"
         },
         "two_factor": {
             "page_title": "Security",
