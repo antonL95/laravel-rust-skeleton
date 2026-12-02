@@ -47,7 +47,7 @@ Never run `docker compose -f docker-compose.yaml up` in a local checkout. Both c
 
 - `APP_ENV=production`, `APP_DEBUG=false`, `APP_KEY`, `APP_URL=https://<APP_DOMAIN>` and `DATABASE_URL`. `APP_URL` also drives passkeys, so it must match the real hostname.
 - `SESSION_DRIVER=database` (or `redis`), which passkeys require, and `CACHE_STORE=database` so every instance shares one cache.
-- `MAIL_MAILER=resend`, `RESEND_API_KEY` and `MAIL_FROM_ADDRESS`. The framework has no SMTP mailer.
+- `MAIL_MAILER=ses`, `MAIL_FROM_ADDRESS`, and `AWS_DEFAULT_REGION` (plus `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` when not using an IAM role, and optionally `SES_CONFIGURATION_SET`). The framework has no SMTP mailer.
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_REDIRECT_URI` for Google login.
 - `STRIPE_KEY`, `STRIPE_SECRET`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_CURRENCY` and `STRIPE_CURRENCY_LOCALE` for billing.
 - Reverb runs outside this stack. Point `REVERB_*` at the external server, or leave broadcasting unconfigured.
