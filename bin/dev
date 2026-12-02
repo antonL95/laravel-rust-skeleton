@@ -8,7 +8,8 @@ keychain_service="bws-dev"
 local_config="$project_root/.dev.local"
 secret_prefix="LARAVEL_RUST_SKELETON_"
 main_stack_name="laravel-rust-skeleton"
-shared_cargo_cache="$main_stack_name-cargo"
+shared_cargo_home="devstack-cargo-home"
+shared_cargo_build="devstack-cargo-build"
 app_service="app"
 secret_services=(app queue reverb-server)
 
@@ -66,6 +67,7 @@ Usage: bin/dev <command> [arguments]
   check             Run every Rust and frontend check in the tools container
   tools ...         Run a command in the tools container (no secrets)
   cargo ...         Run Cargo in a one off tools container without app secrets
+  cargo:sweep ...   Prune stale Rust build artifacts from the shared build cache (default --maxsize 4GB)
   bun ...           Run Bun in a one off vite container without secrets
 
   worktree:init               Prepare .env and .dev.local in a new git worktree
@@ -264,7 +266,7 @@ prune_stacks() {
         if grep -qx "$name" <<<"$live"; then
             continue
         fi
-        if docker volume inspect "${name}_cargo-build" "${name}_cargo-target" >/dev/null 2>&1; then
+        if docker volume inspect "${name}_cargo-target" >/dev/null 2>&1; then
             stale+=("$name")
         fi
     done
@@ -356,7 +358,8 @@ case "$subcommand" in
     help | -h | --help | secrets:check | __unprefix | worktree:*) ;;
     *)
         check_env_file
-        docker volume create "$shared_cargo_cache" >/dev/null
+        docker volume create "$shared_cargo_home" >/dev/null
+        docker volume create "$shared_cargo_build" >/dev/null
         require_devstack
         case "$subcommand" in
             down | workers:stop | logs) ;;
@@ -414,6 +417,12 @@ case "$subcommand" in
         ;;
     cargo)
         docker compose run --rm --no-deps -e "APP_KEY=$(throwaway_app_key)" ${no_tty[@]+"${no_tty[@]}"} tools cargo "$@"
+        ;;
+    cargo:sweep)
+        if [ "$#" -eq 0 ]; then
+            set -- --maxsize 4GB
+        fi
+        docker compose run --rm --no-deps ${no_tty[@]+"${no_tty[@]}"} tools sh -c 'cargo-sweep sweep --recursive /build "$@"' -- "$@"
         ;;
     bun)
         docker compose run --rm --no-deps ${no_tty[@]+"${no_tty[@]}"} vite bun "$@"

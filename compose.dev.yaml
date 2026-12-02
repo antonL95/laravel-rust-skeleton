@@ -1,7 +1,7 @@
 x-image: &image
   build:
     context: docker/dev
-  image: laravel-rust-skeleton-dev:2
+  image: laravel-rust-skeleton-dev:3
   init: true
   working_dir: /app
   security_opt:
@@ -116,9 +116,11 @@ services:
 volumes:
   node_modules:
   cargo-build:
+    name: devstack-cargo-build
+    external: true
   cargo-target:
   cargo-home:
-    name: laravel-rust-skeleton-cargo
+    name: devstack-cargo-home
     external: true
   pgsql-data:
   devstack-ca:

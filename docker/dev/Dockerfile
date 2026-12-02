@@ -12,6 +12,8 @@ RUN curl -fsSL "https://github.com/laravel/cli-releases/releases/download/v${LAR
  && LARAVEL_CLI_UNMANAGED_INSTALL=/usr/local/bin sh /tmp/install.sh \
  && rm /tmp/install.sh \
  && laravel --version
+RUN CARGO_HOME=/tmp/cargo-install cargo install --locked --root /usr/local cargo-sweep \
+ && rm -rf /tmp/cargo-install
 RUN useradd --create-home --uid 1000 dev \
  && mkdir -p /app/node_modules /app/target /build /cargo /home/dev/.bun/install/cache \
  && chown -R dev:dev /app /build /cargo /home/dev

@@ -30,6 +30,7 @@ Everything runs in Docker through `bin/dev`. Never run `cargo`, `bun`, `npm`, `n
 | Typecheck frontend | `bin/dev bun run types:check` |
 | Fix frontend lint and format | `bin/dev bun run check:fix` |
 | Add a crate | `bin/dev cargo add <crate>` |
+| Prune shared Rust build cache | `bin/dev cargo:sweep` |
 | Add a JS package | `bin/dev bun add <package>` |
 | Print the installed framework docs path | `bin/dev tools .agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh` |
 
