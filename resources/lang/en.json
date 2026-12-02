@@ -15,7 +15,10 @@
             "sign_up": "Sign up",
             "or": "or",
             "passkey_button": "Sign in with a passkey",
-            "google_button": "Continue with Google"
+            "google_button": "Continue with Google",
+            "passkey_error": "We couldn't sign you in with that passkey.",
+            "passkey_too_many": "Too many attempts. Please wait a moment and try again.",
+            "passkey_expired": "This page expired. Reload it and try again."
         },
         "register": {
             "title": "Create an account",
@@ -241,7 +244,15 @@
             "name_label": "Passkey name",
             "name_placeholder": "e.g. MacBook Pro",
             "delete_title": "Delete passkey",
-            "delete_description": "This passkey will no longer be able to sign in to your account. Confirm your identity to continue."
+            "delete_description": "This passkey will no longer be able to sign in to your account. Confirm your identity to continue.",
+            "last_used_on": "Last used :date",
+            "confirm_delete": "Confirm delete",
+            "error_name": "Enter a name for the passkey.",
+            "error_generic": "We couldn't complete that passkey request. Please try again.",
+            "error_delete": "We couldn't delete that passkey.",
+            "error_too_many": "Too many attempts. Please wait a moment and try again.",
+            "error_expired": "This page expired. Reload it and try again.",
+            "error_already_registered": "This device already has a passkey for this account."
         }
     }
 }

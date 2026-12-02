@@ -2,6 +2,7 @@ use laravel::cookie::EncryptCookies;
 use laravel::foundation::ApplicationBuilder;
 use laravel::prelude::*;
 use laravel::{Application, inertia, model};
+use webauthn_rs::prelude::Webauthn;
 
 use crate::http::middleware::{HandleInertiaRequests, handle_appearance};
 use crate::models::User;
@@ -11,6 +12,14 @@ pub fn configure() -> ApplicationBuilder {
     Application::configure()
         .with_migrations(laravel::db::migrations!("database/migrations"))
         .with_schema(laravel::db::schema!("database/schema"))
+        .with_services(|app| {
+            app.singleton(async |app| {
+                let config = app.config();
+
+                crate::services::webauthn::build(&config.app.url, &config.app.name, &config.session.driver)
+            });
+        })
+        .booted(async |app| app.resolve::<Webauthn>().await.map(drop))
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
         })

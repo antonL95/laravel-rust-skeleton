@@ -37,6 +37,10 @@ Run `bin/dev help` for the rest, including worktrees. Each git worktree gets its
 
 Always use `bin/dev compose` instead of `docker compose`, because a plain `docker compose up` starts the app without its secrets.
 
+## Passkeys
+
+Passkeys keep their sign in and registration state in the session, so `SESSION_DRIVER` must be `database` or `redis`. The default, `cookie`, is refused and the app stops at boot. The relying party ID and origin come from `APP_URL` alone, so `APP_URL` must hold the real public hostname (not an IP address) before anyone registers a passkey. Changing the hostname later invalidates every registered passkey.
+
 ## License
 
 MIT

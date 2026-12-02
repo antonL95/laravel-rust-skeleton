@@ -22,9 +22,13 @@ thiserror = "2"
 tokio = { version = "1", features = ["fs", "io-util", "macros"] }
 totp-rs = { version = "6.0.0", features = ["gen_secret", "otpauth"] }
 tracing = "0.1"
+webauthn-rs = { version = "0.6.2", features = ["conditional-ui", "danger-allow-state-serialisation"] }
 
 [profile.dev]
 debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
+
+[dev-dependencies]
+webauthn-authenticator-rs = { version = "0.6.2", features = ["softpasskey"] }

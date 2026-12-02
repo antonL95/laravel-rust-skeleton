@@ -1,5 +1,7 @@
 pub mod appearance;
 pub mod email_changes;
+pub mod passkey_options;
+pub mod passkeys;
 pub mod passwords;
 pub mod profiles;
 pub mod security;

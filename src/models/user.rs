@@ -4,6 +4,7 @@ use laravel::crypt::Encrypted;
 use laravel::hash::PasswordHash;
 use laravel::mail::Address;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
+use laravel::str::Uuid;
 use laravel::time::Timestamp;
 use serde::Serialize;
 use totp_rs::Secret;
@@ -32,6 +33,9 @@ pub struct User {
     pub two_factor_confirmed_at: Option<Timestamp>,
     #[serde(skip)]
     pub two_factor_last_used_step: Option<i64>,
+    #[default]
+    #[serde(skip)]
+    pub webauthn_id: Uuid,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }

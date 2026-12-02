@@ -15,12 +15,15 @@ import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { type BreadcrumbItem } from '@/types';
 
+import PasskeysSection, { type PasskeyItem } from './partials/PasskeysSection';
+
 interface SecurityProps {
     twoFactorEnabled: boolean;
     twoFactorPending: boolean;
+    passkeys: PasskeyItem[];
 }
 
-export default function Security({ twoFactorEnabled, twoFactorPending }: SecurityProps) {
+export default function Security({ twoFactorEnabled, twoFactorPending, passkeys }: SecurityProps) {
     const t = useTranslation();
     const two = useTwoFactorAuth();
     const [showSetupModal, setShowSetupModal] = useState(false);
@@ -120,6 +123,8 @@ export default function Security({ twoFactorEnabled, twoFactorPending }: Securit
                         fetchSetupData={two.fetchSetupData}
                         confirm={two.confirm}
                     />
+
+                    <PasskeysSection passkeys={passkeys} />
                 </div>
             </SettingsLayout>
         </AppLayout>

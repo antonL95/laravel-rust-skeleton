@@ -2,12 +2,14 @@ import { Form, Head } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
 
 import InputError from '@/components/input-error';
+import PasskeyLoginButton from '@/components/passkey-login-button';
 import StatusMessage from '@/components/status-message';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { usePasskeySupport } from '@/hooks/use-passkey-support';
 import { useTranslation } from '@/hooks/use-translation';
 import AuthLayout from '@/layouts/auth-layout';
 
@@ -18,6 +20,7 @@ interface LoginProps {
 
 export default function Login({ canResetPassword, googleEnabled }: LoginProps) {
     const t = useTranslation();
+    const passkeysSupported = usePasskeySupport();
 
     return (
         <AuthLayout title={t('auth.login.title')} description={t('auth.login.description')}>
@@ -81,14 +84,17 @@ export default function Login({ canResetPassword, googleEnabled }: LoginProps) {
                 )}
             </Form>
 
-            {googleEnabled && (
+            {(passkeysSupported || googleEnabled) && (
                 <div className="flex flex-col gap-4">
                     <div className="relative text-center text-sm text-muted-foreground after:absolute after:inset-x-0 after:top-1/2 after:-z-10 after:h-px after:bg-border">
                         <span className="bg-background px-2">{t('auth.login.or')}</span>
                     </div>
-                    <Button variant="outline" className="w-full" asChild>
-                        <a href="/auth/google/redirect">{t('auth.login.google_button')}</a>
-                    </Button>
+                    {passkeysSupported && <PasskeyLoginButton />}
+                    {googleEnabled && (
+                        <Button variant="outline" className="w-full" asChild>
+                            <a href="/auth/google/redirect">{t('auth.login.google_button')}</a>
+                        </Button>
+                    )}
                 </div>
             )}
         </AuthLayout>

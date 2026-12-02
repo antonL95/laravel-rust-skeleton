@@ -144,6 +144,11 @@ pub async fn claim_unverified(user_id: i64, profile: &social::User) -> laravel::
             .delete()
             .await?;
 
+        db::table("passkeys")
+            .filter(col("user_id").eq(user.id))
+            .delete()
+            .await?;
+
         Ok(true)
     })
     .await?;

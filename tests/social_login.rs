@@ -1,5 +1,5 @@
 use app::actions::auth::GOOGLE_CONFIRMATION;
-use app::models::User;
+use app::models::{Passkey, User};
 use laravel::auth::social::{self, Provider};
 use laravel::db::{self, col};
 use laravel::model::{create, update};
@@ -535,6 +535,38 @@ async fn claiming_an_unverified_account_ends_remembered_logins(app: Application)
         .with_cookies_from(&remembered)
         .await
         .assert_redirect_to("/login");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn claiming_an_unverified_account_deletes_its_passkeys(app: Application) -> laravel::Result<()> {
+    let user = User::factory().unverified().create().await?;
+    let bystander = User::factory().create().await?;
+
+    Passkey::factory().count(2).for_(Passkey::user, &user).create().await?;
+    Passkey::factory().for_(Passkey::user, &bystander).create().await?;
+
+    let _social = social::fake().with(
+        Provider::GOOGLE,
+        social::User::fake("google-123").verified_email(&user.email),
+    );
+
+    app.get("/auth/google/callback")
+        .await
+        .assert_redirect_to("/dashboard")
+        .assert_authenticated_as(&user);
+
+    let remaining = Passkey::query().filter(Passkey::user_id.eq(user.id)).count().await?;
+
+    assert_eq!(remaining, 0);
+
+    let untouched = Passkey::query()
+        .filter(Passkey::user_id.eq(bystander.id))
+        .count()
+        .await?;
+
+    assert_eq!(untouched, 1);
 
     Ok(())
 }

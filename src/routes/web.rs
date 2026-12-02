@@ -3,10 +3,12 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::auth::{
-    confirmations, email_verifications, new_passwords, password_reset_links, registrations, sessions, social,
-    two_factor_challenges,
+    confirmations, email_verifications, new_passwords, passkey_login_options, passkey_logins, password_reset_links,
+    registrations, sessions, social, two_factor_challenges,
 };
-use crate::http::handlers::settings::{self, appearance, email_changes, passwords, profiles, security};
+use crate::http::handlers::settings::{
+    self, appearance, email_changes, passkey_options, passkeys, passwords, profiles, security,
+};
 use crate::http::handlers::two_factor::{
     authentications, confirmed_authentications, qr_codes, recovery_codes, secret_keys,
 };
@@ -46,6 +48,13 @@ pub fn routes(route: &mut Router) {
         route
             .get("/auth/google/redirect", social::redirect)
             .middleware(Throttle::per_minute(10).bucket("social-login"));
+
+        route
+            .post("/passkeys/login/options", passkey_login_options::store)
+            .middleware(Throttle::per_minute(10).bucket("passkey-login-options"));
+        route
+            .post("/passkeys/login", passkey_logins::store)
+            .middleware(Throttle::per_minute(10).bucket("passkey-login"));
     });
 
     route
@@ -111,6 +120,16 @@ pub fn routes(route: &mut Router) {
                     confirmed_authentications::store,
                 )
                 .middleware(Throttle::per_minute(6).bucket("two-factor-confirm"));
+
+            route
+                .post("/settings/passkeys/options", passkey_options::store)
+                .middleware(Throttle::per_minute(10).bucket("passkey-options"));
+            route
+                .post("/settings/passkeys", passkeys::store)
+                .middleware(Throttle::per_minute(10).bucket("passkeys"));
+            route
+                .delete("/settings/passkeys/{passkey}", passkeys::destroy)
+                .middleware(Throttle::per_minute(10).bucket("passkeys"));
 
             route.get("/user/two-factor-qr-code", qr_codes::show);
             route.get("/user/two-factor-secret-key", secret_keys::show);
