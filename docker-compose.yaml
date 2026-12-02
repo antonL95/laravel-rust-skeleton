@@ -1,0 +1,156 @@
+x-app-image: &app-image
+  build:
+    context: .
+    dockerfile: Dockerfile
+    target: app
+    args:
+      - VITE_APP_NAME=${VITE_APP_NAME}
+      - VITE_REVERB_APP_KEY=${VITE_REVERB_APP_KEY}
+      - VITE_REVERB_HOST=${VITE_REVERB_HOST}
+      - VITE_REVERB_PORT=${VITE_REVERB_PORT}
+      - VITE_REVERB_SCHEME=${VITE_REVERB_SCHEME}
+  image: laravel-rust-skeleton-app
+
+x-ssr-image: &ssr-image
+  build:
+    context: .
+    dockerfile: Dockerfile
+    target: ssr
+    args:
+      - VITE_APP_NAME=${VITE_APP_NAME}
+      - VITE_REVERB_APP_KEY=${VITE_REVERB_APP_KEY}
+      - VITE_REVERB_HOST=${VITE_REVERB_HOST}
+      - VITE_REVERB_PORT=${VITE_REVERB_PORT}
+      - VITE_REVERB_SCHEME=${VITE_REVERB_SCHEME}
+  image: laravel-rust-skeleton-ssr
+
+x-security-opts: &security-opts
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+x-logging: &logging
+  logging:
+    driver: 'json-file'
+    options:
+      max-size: '10m'
+      max-file: '3'
+
+x-app-env-file: &app-env-file
+  env_file:
+    - .env
+
+x-app-storage: &app-storage
+  volumes:
+    - 'app-storage:/app/storage'
+
+x-tmpfs: &tmpfs
+  tmpfs:
+    - /tmp:noexec,nosuid,nodev,mode=1777
+
+x-restart-policy: &restart-policy
+  restart: unless-stopped
+  init: true
+
+networks:
+  app-network:
+    driver: bridge
+  coolify:
+    external: true
+
+services:
+  migrate:
+    <<: [*app-image, *app-storage, *tmpfs, *security-opts, *logging, *app-env-file]
+    init: true
+    restart: 'no'
+    command: ['./laravel-rust-skeleton', 'migrate', '--force']
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    networks:
+      - app-network
+      - coolify
+
+  app:
+    <<: [*app-image, *app-storage, *tmpfs, *security-opts, *logging, *app-env-file, *restart-policy]
+    environment:
+      INERTIA_SSR: 'true'
+    labels:
+      - 'traefik.enable=true'
+      - 'traefik.docker.network=coolify'
+      - 'traefik.http.routers.laravel-rust-skeleton.rule=Host(`${APP_DOMAIN}`)'
+      - 'traefik.http.routers.laravel-rust-skeleton.entrypoints=https'
+      - 'traefik.http.routers.laravel-rust-skeleton.tls=true'
+      - 'traefik.http.routers.laravel-rust-skeleton.tls.certresolver=letsencrypt'
+      - 'traefik.http.routers.laravel-rust-skeleton-http.rule=Host(`${APP_DOMAIN}`)'
+      - 'traefik.http.routers.laravel-rust-skeleton-http.entrypoints=http'
+      - 'traefik.http.routers.laravel-rust-skeleton-http.middlewares=laravel-rust-skeleton-redirect-https'
+      - 'traefik.http.middlewares.laravel-rust-skeleton-redirect-https.redirectscheme.scheme=https'
+      - 'traefik.http.middlewares.laravel-rust-skeleton-redirect-https.redirectscheme.permanent=true'
+      - 'traefik.http.services.laravel-rust-skeleton.loadbalancer.server.port=8000'
+      - 'traefik.http.services.laravel-rust-skeleton.loadbalancer.healthcheck.path=/up'
+      - 'traefik.http.services.laravel-rust-skeleton.loadbalancer.healthcheck.interval=10s'
+      - 'traefik.http.routers.laravel-rust-skeleton.middlewares=laravel-rust-skeleton-compress,laravel-rust-skeleton-headers'
+      - 'traefik.http.middlewares.laravel-rust-skeleton-compress.compress=true'
+      - 'traefik.http.middlewares.laravel-rust-skeleton-headers.headers.contenttypenosniff=true'
+      - 'traefik.http.middlewares.laravel-rust-skeleton-headers.headers.framedeny=true'
+      - 'traefik.http.middlewares.laravel-rust-skeleton-headers.headers.stsseconds=31536000'
+      - 'traefik.http.middlewares.laravel-rust-skeleton-headers.headers.referrerpolicy=strict-origin-when-cross-origin'
+      - 'traefik.http.middlewares.laravel-rust-skeleton-headers.headers.permissionspolicy=camera=(), microphone=(), geolocation=()'
+    healthcheck:
+      test: ['CMD', 'curl', '--fail', '--silent', '--output', '/dev/null', 'http://127.0.0.1:8000/up']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    stop_grace_period: 30s
+    networks:
+      - app-network
+      - coolify
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  ssr:
+    <<: [*ssr-image, *tmpfs, *security-opts, *logging, *restart-policy]
+    network_mode: 'service:app'
+    healthcheck:
+      test: ['CMD', 'bun', '-e', 'const r = await fetch("http://127.0.0.1:13714/health"); const b = await r.json(); process.exit(b.status === "OK" ? 0 : 1)']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    stop_grace_period: 30s
+    depends_on:
+      app:
+        condition: service_started
+        restart: true
+
+  worker:
+    <<: [*app-image, *app-storage, *tmpfs, *security-opts, *logging, *app-env-file, *restart-policy]
+    command: ['./laravel-rust-skeleton', 'queue:work']
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    stop_grace_period: 150s
+    networks:
+      - app-network
+      - coolify
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  app-storage:
+    driver: local

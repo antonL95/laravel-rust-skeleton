@@ -98,3 +98,86 @@ jobs:
                       -H 'Content-Type: application/json' \
                       -d '{"component":"Welcome","props":{"name":"Laravel","translations":{"messages":{}},"sidebarOpen":true},"url":"/","version":""}' \
                       | grep -q '"body"'
+
+    docker:
+        name: Docker
+        runs-on: ubuntu-latest
+        env:
+            APP_DOMAIN: example.test
+            VITE_APP_NAME: Laravel Rust Skeleton
+            VITE_REVERB_APP_KEY: ci
+            VITE_REVERB_HOST: reverb.example.test
+            VITE_REVERB_PORT: 443
+            VITE_REVERB_SCHEME: https
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: docker/setup-buildx-action@v3
+
+            - name: Build app image
+              uses: docker/build-push-action@v6
+              with:
+                  context: .
+                  target: app
+                  load: true
+                  tags: laravel-rust-skeleton-app
+                  build-args: |
+                      VITE_APP_NAME=${{ env.VITE_APP_NAME }}
+                      VITE_REVERB_APP_KEY=${{ env.VITE_REVERB_APP_KEY }}
+                      VITE_REVERB_HOST=${{ env.VITE_REVERB_HOST }}
+                      VITE_REVERB_PORT=${{ env.VITE_REVERB_PORT }}
+                      VITE_REVERB_SCHEME=${{ env.VITE_REVERB_SCHEME }}
+                  cache-from: type=gha,scope=app
+                  cache-to: type=gha,mode=max,scope=app
+
+            - name: Build ssr image
+              uses: docker/build-push-action@v6
+              with:
+                  context: .
+                  target: ssr
+                  load: true
+                  tags: laravel-rust-skeleton-ssr
+                  build-args: |
+                      VITE_APP_NAME=${{ env.VITE_APP_NAME }}
+                      VITE_REVERB_APP_KEY=${{ env.VITE_REVERB_APP_KEY }}
+                      VITE_REVERB_HOST=${{ env.VITE_REVERB_HOST }}
+                      VITE_REVERB_PORT=${{ env.VITE_REVERB_PORT }}
+                      VITE_REVERB_SCHEME=${{ env.VITE_REVERB_SCHEME }}
+                  cache-from: type=gha,scope=ssr
+                  cache-to: type=gha,mode=max,scope=ssr
+
+            - name: Prepare environment
+              run: |
+                  docker network create coolify
+                  docker run -d --name postgres --network coolify \
+                      -e POSTGRES_PASSWORD=password -e POSTGRES_DB=laravel \
+                      --health-cmd "pg_isready -U postgres" --health-interval 2s --health-retries 30 \
+                      postgres:18-alpine
+                  cat > .env <<EOF
+                  APP_ENV=production
+                  APP_DEBUG=false
+                  APP_KEY=base64:$(head -c 32 /dev/urandom | base64)
+                  APP_URL=https://example.test
+                  DATABASE_URL=postgres://postgres:password@postgres/laravel
+                  SESSION_DRIVER=database
+                  CACHE_STORE=database
+                  OTEL_SDK_DISABLED=true
+                  EOF
+                  until [ "$(docker inspect -f '{{.State.Health.Status}}' postgres)" = healthy ]; do sleep 1; done
+
+            - name: Validate production compose file
+              run: docker compose -f docker-compose.yaml config --quiet
+
+            - name: Start the stack
+              run: docker compose -f docker-compose.yaml up -d --no-build --wait app ssr
+
+            - name: Verify the app answers
+              run: docker compose -f docker-compose.yaml exec -T app curl -sf http://127.0.0.1:8000/up
+
+            - name: Verify server side rendering
+              run: |
+                  docker compose -f docker-compose.yaml exec -T app curl -sf http://127.0.0.1:8000/ | grep -q 'data-server-rendered="true"'
+
+            - name: Show logs on failure
+              if: failure()
+              run: docker compose -f docker-compose.yaml logs --no-color

@@ -26,6 +26,9 @@ x-project-volumes: &project-volumes
   - ./bin:/app/bin:ro
   - ./docker:/app/docker:ro
   - ./compose.dev.yaml:/app/compose.dev.yaml:ro
+  - ./Dockerfile:/app/Dockerfile:ro
+  - ./docker-compose.yaml:/app/docker-compose.yaml:ro
+  - ./.dockerignore:/app/.dockerignore:ro
   - devstack-ca:/etc/devstack:ro
   - node_modules:/app/node_modules
   - cargo-home:/cargo

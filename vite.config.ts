@@ -36,7 +36,7 @@ export default defineConfig(({ mode }) => ({
         printWidth: 120,
         tabWidth: 4,
         singleQuote: true,
-        ignorePatterns: ['**/*.md', 'resources/views/**', 'compose.dev.yaml', 'solo.yml'],
+        ignorePatterns: ['**/*.md', 'resources/views/**', 'compose.dev.yaml', 'docker-compose.yaml', 'solo.yml'],
     },
     resolve: {
         alias: {
@@ -49,7 +49,7 @@ export default defineConfig(({ mode }) => ({
             refresh: ['resources/views/**'],
             detectTls: false,
         }),
-        inertia(),
+        inertia({ ssr: { host: '127.0.0.1' } }),
         react(),
         tailwindcss(),
         wgslVitePlugin(),
