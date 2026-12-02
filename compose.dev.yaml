@@ -1,0 +1,127 @@
+x-image: &image
+  build:
+    context: docker/dev
+  image: laravel-rust-skeleton-dev:1
+  init: true
+  working_dir: /app
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  networks:
+    - default
+    - devstack
+  dns:
+    - 10.231.0.53
+
+x-project-volumes: &project-volumes
+  - .:/app
+  - ./.git:/app/.git:ro
+  - ./.claude:/app/.claude:ro
+  - ./.agents:/app/.agents:ro
+  - ./.github:/app/.github:ro
+  - ./AGENTS.md:/app/AGENTS.md:ro
+  - ./CLAUDE.md:/app/CLAUDE.md:ro
+  - ./solo.yml:/app/solo.yml:ro
+  - ./bin:/app/bin:ro
+  - ./docker:/app/docker:ro
+  - ./compose.dev.yaml:/app/compose.dev.yaml:ro
+  - devstack-ca:/etc/devstack:ro
+  - node_modules:/app/node_modules
+  - cargo-home:/cargo
+  - cargo-build:/build
+  - cargo-target:/app/target
+
+x-environment: &environment
+  CARGO_BUILD_BUILD_DIR: /build
+  NODE_EXTRA_CA_CERTS: /etc/devstack/root.crt
+  SSL_CERT_FILE: /etc/devstack/ca-bundle.pem
+
+x-app-secrets: &app-secrets
+  APP_KEY:
+
+x-app: &app
+  <<: *image
+  volumes: *project-volumes
+  environment:
+    <<: [*app-secrets, *environment]
+  depends_on:
+    pgsql:
+      condition: service_healthy
+
+services:
+  app:
+    <<: *app
+    command: ['npm', 'run', 'dev:server']
+    labels:
+      dev.domains: ${COMPOSE_PROJECT_NAME:-laravel-rust-skeleton}.test
+      dev.http-port: 8000
+    healthcheck:
+      test: ['CMD', 'curl', '--fail', '--silent', '--output', '/dev/null', 'http://127.0.0.1:8000/up']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 180s
+
+  queue:
+    <<: *app
+    profiles: ['workers']
+    command: ['npm', 'run', 'dev:queue']
+
+  reverb-server:
+    <<: *app
+    command: ['cargo', 'run', '--', 'reverb:start']
+    labels:
+      dev.domains: reverb.${COMPOSE_PROJECT_NAME:-laravel-rust-skeleton}.test
+      dev.http-port: 8081
+
+  vite:
+    <<: *image
+    command: ['npm', 'run', 'dev:vite']
+    volumes: *project-volumes
+    environment:
+      <<: *environment
+      DEV_VITE_ORIGIN: https://vite.${COMPOSE_PROJECT_NAME:-laravel-rust-skeleton}.test
+    labels:
+      dev.domains: vite.${COMPOSE_PROJECT_NAME:-laravel-rust-skeleton}.test
+      dev.http-port: 5173
+
+  tools:
+    <<: *image
+    command: ['sleep', 'infinity']
+    volumes: *project-volumes
+    environment: *environment
+    depends_on:
+      pgsql:
+        condition: service_healthy
+
+  pgsql:
+    image: pgvector/pgvector:0.8.7-pg18-trixie
+    environment:
+      POSTGRES_USER: root
+      POSTGRES_DB: laravel
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - pgsql-data:/var/lib/postgresql
+      - ./docker/dev/postgres/initdb.sql:/docker-entrypoint-initdb.d/initdb.sql:ro
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'root', '-d', 'laravel']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  node_modules:
+  cargo-build:
+  cargo-target:
+  cargo-home:
+    name: laravel-rust-skeleton-cargo
+    external: true
+  pgsql-data:
+  devstack-ca:
+    external: true
+
+networks:
+  devstack:
+    name: devstack
+    external: true
