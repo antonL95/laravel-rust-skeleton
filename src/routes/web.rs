@@ -6,13 +6,14 @@ use crate::http::handlers::auth::{
     confirmations, email_verifications, new_passwords, passkey_login_options, passkey_logins, password_reset_links,
     registrations, sessions, social, two_factor_challenges,
 };
+use crate::http::handlers::checkout::{returns, sessions as checkout_sessions};
 use crate::http::handlers::settings::{
     self, appearance, email_changes, passkey_options, passkeys, passwords, profiles, security,
 };
 use crate::http::handlers::two_factor::{
     authentications, confirmed_authentications, qr_codes, recovery_codes, secret_keys,
 };
-use crate::http::handlers::{dashboard, welcome};
+use crate::http::handlers::{billing::portal, dashboard, welcome};
 use crate::http::middleware::{STRICT_CONFIRMATION_MINUTES, require_recent_confirmation};
 
 pub fn routes(route: &mut Router) {
@@ -141,6 +142,18 @@ pub fn routes(route: &mut Router) {
 
     route.middleware((Authenticate, RequireVerifiedEmail)).group(|route| {
         route.get("/dashboard", dashboard::show);
+
+        route.get("/checkout", checkout_sessions::index);
+        route
+            .post("/checkout/sessions", checkout_sessions::store)
+            .middleware(Throttle::per_minute(20).bucket("checkout-sessions"));
+        route
+            .get("/checkout/return", returns::show)
+            .middleware(Throttle::per_minute(30).bucket("checkout-return"));
+
+        route
+            .get("/billing", portal::show)
+            .middleware(Throttle::per_minute(30).bucket("billing-portal"));
     });
 
     route.fallback(async || laravel::abort(404));

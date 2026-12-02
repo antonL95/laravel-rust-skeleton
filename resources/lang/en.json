@@ -120,13 +120,28 @@
             "description": "Sorry, you are forbidden from accessing this page."
         }
     },
+    "checkout": {
+        "page_title": "Choose a plan",
+        "dialog_title": "Subscribe to :plan",
+        "dialog_description": "Enter your payment details to start your subscription.",
+        "error_title": "Checkout unavailable",
+        "unavailable": "We could not start the checkout. Please try again in a moment.",
+        "empty": "No plans are available yet."
+    },
     "pricing": {
         "heading": "Pricing Plans",
         "description": "Choose the perfect plan for your needs",
         "credit_cta": "Buy Credits",
         "subscribe_cta": "Subscribe",
         "most_popular": "Most popular",
-        "monthly": "month"
+        "monthly": "month",
+        "every": "every :count :interval",
+        "interval": {
+            "day": { "one": "day", "other": "days" },
+            "week": { "one": "week", "other": "weeks" },
+            "month": { "one": "month", "other": "months" },
+            "year": { "one": "year", "other": "years" }
+        }
     },
     "settings": {
         "layout": {

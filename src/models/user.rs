@@ -10,6 +10,7 @@ use serde::Serialize;
 use totp_rs::Secret;
 
 use crate::actions::auth::two_factor::generate_recovery_codes;
+use crate::models::Subscription;
 
 #[model]
 #[derive(Authenticatable, MustVerifyEmail)]
@@ -36,6 +37,17 @@ pub struct User {
     #[default]
     #[serde(skip)]
     pub webauthn_id: Uuid,
+    #[serde(skip)]
+    pub stripe_id: Option<String>,
+    #[serde(skip)]
+    pub pm_type: Option<String>,
+    #[serde(skip)]
+    pub pm_last_four: Option<String>,
+    #[serde(skip)]
+    pub trial_ends_at: Option<Timestamp>,
+    #[default]
+    #[serde(skip)]
+    pub stripe_customer_key: Uuid,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
@@ -60,6 +72,27 @@ impl User {
 
     pub fn has_google(&self) -> bool {
         self.provider.as_ref() == Some(&Provider::GOOGLE)
+    }
+
+    pub async fn has_open_subscription(&self) -> laravel::Result<bool> {
+        Subscription::query()
+            .filter(
+                Subscription::user_id.eq(self.id)
+                    & Subscription::stripe_status.is_not_in(["canceled", "incomplete_expired"]),
+            )
+            .exists()
+            .await
+    }
+
+    pub async fn is_subscribed(&self) -> laravel::Result<bool> {
+        Subscription::query()
+            .filter(
+                Subscription::user_id.eq(self.id)
+                    & (Subscription::stripe_status.is_in(["active", "trialing"])
+                        | (Subscription::stripe_status.eq("canceled") & Subscription::ends_at.is_future())),
+            )
+            .exists()
+            .await
     }
 }
 

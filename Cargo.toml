@@ -11,6 +11,7 @@ name = "app"
 [dependencies]
 base64 = "0.23.1"
 hex = "0.4.3"
+hmac = "0.13.0"
 laravel-rust = { version = "0.1", features = ["database-postgres", "redis", "sqs", "reverb"] }
 mimalloc = "0.1"
 qrcode = { version = "0.15.0", default-features = false, features = ["svg"] }

@@ -7,9 +7,11 @@ use laravel::rate_limit::{self, Limit};
 use laravel::validation::ValidRequest;
 
 use crate::actions::auth::{confirmed_within, request_email_change};
+use crate::actions::billing;
 use crate::http::handlers::welcome;
 use crate::http::middleware::{STRICT_CONFIRMATION_MINUTES, confirmation_required};
 use crate::models::User;
+use crate::services::stripe::Stripe;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -55,6 +57,7 @@ pub async fn update(
 
 pub async fn destroy(
     Authenticated(user): Authenticated<User>,
+    stripe: Inject<Stripe>,
     auth: Auth<User>,
     inertia: Inertia,
     session: Session,
@@ -64,11 +67,13 @@ pub async fn destroy(
         return Ok(confirmation_required(&session, &request, Some(route!(edit)?)));
     }
 
-    auth.logout().await?;
-
-    inertia.clear_history();
-
     db::transaction(async |_| {
+        billing::release_account(&stripe, &user).await?;
+
+        auth.logout().await?;
+
+        inertia.clear_history();
+
         db::table("sessions")
             .filter(col("user_id").eq(user.id))
             .delete()
