@@ -419,10 +419,18 @@ case "$subcommand" in
         docker compose run --rm --no-deps -e "APP_KEY=$(throwaway_app_key)" ${no_tty[@]+"${no_tty[@]}"} tools cargo "$@"
         ;;
     cargo:sweep)
-        if [ "$#" -eq 0 ]; then
-            set -- --maxsize 4GB
+        has_mode=false
+        for arg in "$@"; do
+            case "$arg" in
+                --maxsize | --maxsize=* | --time | --time=* | --all | --installed | --toolchains | --toolchains=* | --file | --stamp)
+                    has_mode=true
+                    ;;
+            esac
+        done
+        if [ "$has_mode" = false ]; then
+            set -- --maxsize 4GB "$@"
         fi
-        docker compose run --rm --no-deps ${no_tty[@]+"${no_tty[@]}"} tools sh -c 'cargo-sweep sweep --recursive /build "$@"' -- "$@"
+        docker compose run --rm --no-deps ${no_tty[@]+"${no_tty[@]}"} tools sh -c 'CARGO_TARGET_DIR=/build cargo-sweep sweep "$@" /app' -- "$@"
         ;;
     bun)
         docker compose run --rm --no-deps ${no_tty[@]+"${no_tty[@]}"} vite bun "$@"
