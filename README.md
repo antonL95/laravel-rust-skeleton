@@ -2,6 +2,16 @@
 
 A starting point for web applications built with [Laravel for Rust](https://laravel.com/rust/docs), with Inertia, React, TypeScript and Tailwind. Laravel for Rust is in beta, so updates before 1.0 can break things.
 
+## Features
+
+- **Authentication**: email and password login, registration, email verification, password reset, recent confirmation, and Google OAuth.
+- **Account security**: TOTP two factor authentication with recovery codes, WebAuthn passkeys (including conditional UI), and session history encryption.
+- **User settings**: profile editing with signed pending email confirmation, password management (including setting an initial password for Google only accounts), appearance preferences (light, dark, system), and account deletion.
+- **Billing**: Stripe Embedded Checkout, subscription management, product syncing, and idempotent webhook handling.
+- **Realtime**: Laravel Reverb private user channels and queued toast notifications.
+- **Frontend**: Inertia v3, React, TypeScript, Tailwind CSS v4 (OKLCH theme tokens), `shadcn/ui` components, embedded translations, Bun tooling, and server side rendering (SSR).
+- **Production ready**: multi stage `Dockerfile`, Coolify Compose stack, OpenTelemetry tracing, Amazon SES mail, S3 compatible storage, and GitHub Actions CI.
+
 ## Local development
 
 ### Standard setup
@@ -60,6 +70,11 @@ Traces go out over OTLP when `OTEL_EXPORTER_OTLP_ENDPOINT` is set, and `OTEL_TRA
 ### Proxies
 
 `trust_proxies` in `src/app.rs` trusts the private ranges `10.0.0.0/8`, `172.16.0.0/12` and `192.168.0.0/16`. Check that the `coolify` network falls inside them, or client IPs and `https` URLs will be wrong. Any container on that network can then set a client IP, so keep untrusted containers off it.
+
+## Roadmap
+
+- **Admin panel**: role based access control, MFA gated `/admin` routes, transactional audit logs, user management, and read only billing and Stripe sync views built in Inertia and React.
+- **Runtime application settings**: typed, cached settings editable from the admin panel.
 
 ## License
 
