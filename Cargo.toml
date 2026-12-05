@@ -12,7 +12,7 @@ name = "app"
 base64 = "0.23.1"
 hex = "0.4.3"
 hmac = "0.13.0"
-laravel-rust = { version = "0.1", features = [
+laravel-rust = { version = "0.2", features = [
     "database-postgres",
     "redis",
     "sqs",
