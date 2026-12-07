@@ -8,9 +8,11 @@ use crate::http::middleware::{HandleInertiaRequests, handle_appearance};
 use crate::models::User;
 use crate::routes;
 
+laravel::db::migrations!(fn migrations = "database/migrations");
+
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
-        .with_migrations(laravel::db::migrations!("database/migrations"))
+        .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))
         .with_services(|app| {
             app.singleton(async |app| {
